@@ -9,6 +9,8 @@ import sys
 import time
 from pathlib import Path
 
+from portal import open_page, read_account
+
 PROFILE = Path.home() / "chromium"
 LOGIN_URL = "https://mytim.tim.it/"
 CLASSIFY_PAGE = r"""
@@ -24,6 +26,9 @@ CLASSIFY_PAGE = r"""
     if ([...document.querySelectorAll('input[type=password]')].some(
         input => input.getClientRects().length > 0
     )) return 'login_required';
+    if (isPortal && document.querySelector('a[title="linea"]') &&
+        /credito (?:residuo|disponibile)/i.test(document.body?.innerText || '')
+    ) return 'authenticated';
     if (isPortal && [...document.querySelectorAll('a')].some(
         link => link.getClientRects().length > 0 &&
             link.innerText.trim() === 'Vedi le tue fatture'
@@ -93,20 +98,23 @@ def check():
     os.close(child_output)
     devtools = DevTools(request_fd, response_fd)
     try:
-        tab = devtools.send("Target.createTarget", {"url": LOGIN_URL})["targetId"]
-        session = devtools.send(
-            "Target.attachToTarget", {"targetId": tab, "flatten": True}
-        )["sessionId"]
+        session = open_page(devtools, LOGIN_URL)
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             response = devtools.send(
                 "Runtime.evaluate", {"expression": CLASSIFY_PAGE}, session
             )
             state = response.get("result", {}).get("value")
-            if state in {"authenticated", "login_required", "network_error", "access_denied"}:
-                return state
+            if state == "authenticated":
+                try:
+                    return {"status": state, **read_account(devtools, session)}
+                except (OSError, RuntimeError, KeyError, ValueError):
+                    return {"status": state, "invoices_status": "portal_error",
+                            "credit_status": "portal_error"}
+            if state in {"login_required", "network_error", "access_denied"}:
+                return {"status": state}
             time.sleep(1)
-        return "page_unrecognized"
+        return {"status": "page_unrecognized"}
     finally:
         try:
             devtools.send("Browser.close")
@@ -126,9 +134,9 @@ if __name__ == "__main__":
     try:
         outcome = check()
     except (OSError, RuntimeError, subprocess.SubprocessError, KeyError, ValueError) as error:
-        outcome = f"browser_error:{type(error).__name__}"
+        outcome = {"status": f"browser_error:{type(error).__name__}"}
     print(json.dumps({
         "checked_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "status": outcome,
+        **outcome,
     }))
-    sys.exit(0 if outcome == "authenticated" else 1)
+    sys.exit(0 if outcome["status"] == "authenticated" else 1)

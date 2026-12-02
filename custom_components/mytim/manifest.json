@@ -1,1 +1,1 @@
-{"domain":"mytim","name":"MyTIM","config_flow":true,"iot_class":"cloud_polling","version":"0.1.0"}
+{"domain":"mytim","name":"MyTIM","config_flow":true,"iot_class":"cloud_polling","dependencies":["http"],"version":"0.2.0"}

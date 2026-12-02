@@ -23,7 +23,7 @@ def check():
             process = subprocess.run(
                 ["/usr/bin/xvfb-run", "-a", "/usr/bin/python3",
                  "/opt/mytim-probe/session_probe.py"],
-                capture_output=True, text=True, timeout=70, check=False,
+                capture_output=True, text=True, timeout=110, check=False,
             )
             return json.loads(process.stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
