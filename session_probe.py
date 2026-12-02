@@ -14,14 +14,17 @@ LOGIN_URL = "https://mytim.tim.it/"
 CLASSIFY_PAGE = r"""
 (() => {
     if (location.protocol === 'chrome-error:') return 'network_error';
-    if (location.hostname !== 'mytim.tim.it') return 'loading';
+    const isPortal = location.hostname === 'mytim.tim.it';
+    const isTimLogin = location.hostname === 'api.tim.it' &&
+        location.pathname.startsWith('/auth/oauth/v2/authorize/');
+    if (!isPortal && !isTimLogin) return 'loading';
     if (document.readyState === 'complete' &&
         /access denied|request blocked|accesso negato/i.test(document.title)
     ) return 'access_denied';
     if ([...document.querySelectorAll('input[type=password]')].some(
         input => input.getClientRects().length > 0
     )) return 'login_required';
-    if ([...document.querySelectorAll('a')].some(
+    if (isPortal && [...document.querySelectorAll('a')].some(
         link => link.getClientRects().length > 0 &&
             link.innerText.trim() === 'Vedi le tue fatture'
     )) return 'authenticated';
