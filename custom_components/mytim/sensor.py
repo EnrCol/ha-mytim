@@ -1,66 +1,59 @@
-"""Expose MyTIM session health, latest invoice and mobile balance."""
+"""MyTIM session sensors: whether the token chain is alive, and its last rotation."""
+from __future__ import annotations
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import CURRENCY_EURO
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .coordinator import MyTimCoordinator
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    coordinator = entry.runtime_data
-    async_add_entities([
-        MyTimSessionSensor(coordinator), MyTimInvoiceSensor(coordinator),
-        MyTimCreditSensor(coordinator),
-    ])
+    coordinator: MyTimCoordinator = entry.runtime_data
+    async_add_entities([MyTimSessionSensor(coordinator), MyTimLastRefreshSensor(coordinator)])
 
 
-class MyTimSessionSensor(CoordinatorEntity, SensorEntity):
+class MyTimSessionSensor(CoordinatorEntity[MyTimCoordinator], SensorEntity):
     _attr_name = "MyTIM Sessione"
     _attr_unique_id = "mytim_session"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["attiva", "api_rifiutata", "errore"]
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.data is not None
 
     @property
     def native_value(self):
-        return self.coordinator.data["status"]
-
-    @property
-    def extra_state_attributes(self):
-        return {"ultimo_controllo": self.coordinator.data["checked_at"]}
-
-
-class MyTimInvoiceSensor(CoordinatorEntity, SensorEntity):
-    _attr_name = "MyTIM Ultima fattura"
-    _attr_unique_id = "mytim_latest_invoice"
-    _attr_device_class = SensorDeviceClass.MONETARY
-    _attr_native_unit_of_measurement = CURRENCY_EURO
-
-    @property
-    def native_value(self):
-        invoices = self.coordinator.data.get("invoices", [])
-        return invoices[0]["amount"] if invoices else None
+        data = self.coordinator.data
+        if data["api_status"] == 200:
+            return "attiva"
+        if data["api_status"] in (401, 403):
+            return "api_rifiutata"
+        return "errore"
 
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data
-        invoices = data.get("invoices", [])
+        iso = lambda value: value.isoformat() if value else None  # noqa: E731
         return {
-            "url_pdf": f"/api/mytim/invoice/{data['pdf']}" if data.get("pdf") else None,
-            "ultima_fattura": invoices[0] if invoices else None,
-            "storico": invoices,
-            "lettura": data.get("invoices_status"),
-            "pdf": data.get("pdf"),
-            "download_pdf": data.get("pdf_status"),
-            "archivio_pdf": data.get("archive_status"),
+            "collegata_il": iso(data["paired_at"]),
+            "durata_catena_ore": data["chain_hours"],
+            "rinnovi": data["refresh_count"],
+            "token_valido_fino": iso(data["expires_at"]),
+            "api_http": data["api_status"],
+            "ultimo_errore": data["last_error"],
+            "ultimo_errore_il": iso(data["last_error_at"]),
         }
 
 
-class MyTimCreditSensor(CoordinatorEntity, SensorEntity):
-    _attr_name = "MyTIM Credito SIM"
-    _attr_unique_id = "mytim_mobile_credit"
-    _attr_device_class = SensorDeviceClass.MONETARY
-    _attr_native_unit_of_measurement = CURRENCY_EURO
+class MyTimLastRefreshSensor(CoordinatorEntity[MyTimCoordinator], SensorEntity):
+    _attr_name = "MyTIM Ultimo rinnovo"
+    _attr_unique_id = "mytim_last_refresh"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def native_value(self):
-        return self.coordinator.data.get("credit")
-
-    @property
-    def extra_state_attributes(self):
-        return {"lettura": self.coordinator.data.get("credit_status")}
+        return self.coordinator.data["last_refresh_at"]

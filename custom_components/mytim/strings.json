@@ -2,17 +2,27 @@
   "config": {
     "step": {
       "user": {
-        "title": "Sign in to MyTIM",
-        "description": "[Open the MyTIM login browser]({login_url}). Sign in on TIM with Remember me. Once you see the invoices, quit the remote Chromium browser, then submit this form."
+        "title": "Connect MyTIM",
+        "description": "1. Sign in on https://mytim.tim.it in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → Home Assistant\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
+        "data": {
+          "refresh_token": "Session code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect MyTIM",
+        "description": "The MyTIM session has ended. Sign in again on https://mytim.tim.it, run the bookmarklet and paste the new code.",
+        "data": {
+          "refresh_token": "Session code"
+        }
       }
     },
     "error": {
-      "login_required": "TIM still requires sign-in. Sign in with Remember me and retry.",
-      "browser_open": "The remote Chromium browser is still open. Quit it and retry.",
-      "probe_error": "The MyTIM probe did not return a usable response."
+      "invalid_token": "TIM refused the code: it is expired or was already used. Run the bookmarklet again.",
+      "cannot_connect": "TIM could not be reached. Retry in a few minutes."
     },
     "abort": {
-      "login_unavailable": "The temporary sign-in console is unavailable."
+      "already_configured": "MyTIM is already configured.",
+      "reauth_successful": "MyTIM reconnected."
     }
   }
 }

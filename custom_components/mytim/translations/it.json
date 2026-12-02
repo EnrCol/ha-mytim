@@ -2,17 +2,27 @@
   "config": {
     "step": {
       "user": {
-        "title": "Accedi a MyTIM",
-        "description": "[Apri il browser di login MyTIM]({login_url}). Accedi su TIM con Ricordami. Quando vedi le fatture, nel browser remoto scegli ⋮ → Esci, poi premi Invia qui."
+        "title": "Collega MyTIM",
+        "description": "1. Accedi a https://mytim.tim.it dal tuo browser (il reCAPTCHA resta manuale).\n2. Nella home di MyTIM avvia il bookmarklet \"MyTIM → Home Assistant\" del README.\n3. Incolla qui il codice che mostra. Home Assistant lo rinnova subito, quindi la copia incollata smette di funzionare.",
+        "data": {
+          "refresh_token": "Codice di sessione"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ricollega MyTIM",
+        "description": "La sessione MyTIM è terminata. Accedi di nuovo a https://mytim.tim.it, avvia il bookmarklet e incolla il nuovo codice.",
+        "data": {
+          "refresh_token": "Codice di sessione"
+        }
       }
     },
     "error": {
-      "login_required": "TIM chiede ancora il login. Accedi con Ricordami e riprova.",
-      "browser_open": "Chromium è ancora aperto. Chiudilo dal menu del browser remoto e riprova.",
-      "probe_error": "La sonda MyTIM non ha ottenuto una risposta utilizzabile."
+      "invalid_token": "TIM ha rifiutato il codice: è scaduto o è già stato usato. Avvia di nuovo il bookmarklet.",
+      "cannot_connect": "TIM non è raggiungibile. Riprova tra qualche minuto."
     },
     "abort": {
-      "login_unavailable": "La console temporanea di login non è disponibile."
+      "already_configured": "MyTIM è già configurato.",
+      "reauth_successful": "MyTIM ricollegato."
     }
   }
 }

@@ -1,0 +1,22 @@
+"""Constants of the MyTIM integration."""
+from datetime import timedelta
+
+DOMAIN = "mytim"
+
+CLIENT_ID = "017da076-4447-4b82-89df-10cf1c15471a"
+TOKEN_URL = "https://api.tim.it/auth/oauth/v2/token"
+API_BASE = "https://api.tim.it/api"
+PROFILE_PATH = "/profile/anagrafica"
+
+CONF_REFRESH_TOKEN = "refresh_token"
+
+# The access token lasts 28800 s (8 h, verified on 2026-12-02): rotate well before it expires.
+REFRESH_INTERVAL = timedelta(hours=6)
+# Renew at once on start-up when the stored access token expires within this margin.
+REFRESH_MARGIN = timedelta(hours=1)
+
+STORAGE_VERSION = 1
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
+)
