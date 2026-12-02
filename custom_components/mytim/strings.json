@@ -1,0 +1,18 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to MyTIM",
+        "description": "[Open the MyTIM login browser]({login_url}). Sign in on TIM with Remember me. Once you see the invoices, quit the remote Chromium browser, then submit this form."
+      }
+    },
+    "error": {
+      "login_required": "TIM still requires sign-in. Sign in with Remember me and retry.",
+      "browser_open": "The remote Chromium browser is still open. Quit it and retry.",
+      "probe_error": "The MyTIM probe did not return a usable response."
+    },
+    "abort": {
+      "login_unavailable": "The temporary sign-in console is unavailable."
+    }
+  }
+}

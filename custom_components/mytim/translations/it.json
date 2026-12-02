@@ -1,0 +1,18 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Accedi a MyTIM",
+        "description": "[Apri il browser di login MyTIM]({login_url}). Accedi su TIM con Ricordami. Quando vedi le fatture, nel browser remoto scegli ⋮ → Esci, poi premi Invia qui."
+      }
+    },
+    "error": {
+      "login_required": "TIM chiede ancora il login. Accedi con Ricordami e riprova.",
+      "browser_open": "Chromium è ancora aperto. Chiudilo dal menu del browser remoto e riprova.",
+      "probe_error": "La sonda MyTIM non ha ottenuto una risposta utilizzabile."
+    },
+    "abort": {
+      "login_unavailable": "La console temporanea di login non è disponibile."
+    }
+  }
+}
