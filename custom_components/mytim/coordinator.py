@@ -1,4 +1,4 @@
-"""Keep the MyTIM session alive by rotating the refresh token before the access token expires."""
+"""Keep the MyTIM session alive (refresh-token rotation) and read lines, invoices and credit."""
 from __future__ import annotations
 
 import logging
@@ -12,7 +12,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import MyTimAuthError, MyTimError, profile_status, refresh
+from .api import MyTimApi, MyTimAuthError, MyTimError, masked, refresh
+from .archive import archive_root, pdf_path, store_pdf
 from .const import DOMAIN, REFRESH_INTERVAL, REFRESH_MARGIN
 from .session import apply_tokens, parse, session_store
 
@@ -27,6 +28,8 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self._store = session_store(hass)
         self._state: dict[str, Any] = {}
+        # Last good account data: a failed read keeps the previous values instead of blanking the sensors.
+        self._account: dict[str, Any] = {"fixed": {}, "mobile": {}}
 
     async def _async_setup(self) -> None:
         self._state = await self._store.async_load() or {}
@@ -56,15 +59,58 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("MyTIM: refresh %s ok, access token until %s",
                           self._state["refresh_count"], self._state["expires_at"])
         self.update_interval = REFRESH_INTERVAL
+
+        api = MyTimApi(session, self._state["access_token"])
         try:
-            status = await profile_status(session, self._state["access_token"])
+            self._state["api_status"] = await api.profile_status()
         except MyTimError as err:
-            status = None
+            self._state["api_status"] = None
             _LOGGER.debug("MyTIM: profile check failed: %s", err)
-        self._state["api_status"] = status
         self._state["api_checked_at"] = dt_util.utcnow().isoformat()
         await self._store.async_save(self._state)
+        if self._state["api_status"] == 200:
+            await self._read_account(api)
         return self.snapshot()
+
+    async def _read_account(self, api: MyTimApi) -> None:
+        try:
+            lines = await api.lines()
+        except MyTimError as err:
+            _LOGGER.warning("MyTIM: lines not read: %s", err)
+            return
+        for line in lines:
+            section = self._account[line.kind].setdefault(line.number, {})
+            section["stato_linea"] = line.status
+            try:
+                if line.kind == "fixed":
+                    section.update(await api.invoices(line.number), read_status="ok")
+                    await self._archive_latest(api, line.number, section)
+                else:
+                    section.update(await api.credit(line.number), read_status="ok")
+            except MyTimError as err:
+                section["read_status"] = "error"
+                _LOGGER.warning("MyTIM: line %s not read: %s", masked(line.number), err)
+            section["read_at"] = dt_util.utcnow()
+
+    async def _archive_latest(self, api: MyTimApi, line: str, section: dict[str, Any]) -> None:
+        invoices = section.get("invoices") or []
+        latest = next((item for item in invoices if item["pdf_disponibile"]), None)
+        if latest is None:
+            section["pdf_status"] = "not_available"
+            return
+        path = pdf_path(archive_root(self.hass), line, latest["numero"])
+        if not await self.hass.async_add_executor_job(path.exists):
+            try:
+                content = await api.invoice_pdf(line, latest)
+                await self.hass.async_add_executor_job(store_pdf, path, content)
+            except (MyTimError, OSError) as err:
+                section["pdf_status"] = "error"
+                _LOGGER.warning("MyTIM: PDF of line %s not archived: %s", masked(line), err)
+                return
+        section["pdf_status"] = "ok"
+        section["pdf_numero"] = latest["numero"]
+        section["pdf_media"] = f"media-source://media_source/local/{path.parent.parent.name}/{path.parent.name}/{path.name}"
+        section["pdf_file"] = str(path)
 
     async def _record_error(self, message: str) -> None:
         self._state["last_error"] = message
@@ -72,7 +118,7 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._store.async_save(self._state)
 
     def snapshot(self) -> dict[str, Any]:
-        """Session facts for the entities: never the tokens."""
+        """Session facts and account data for the entities: never the tokens."""
         paired = parse(self._state.get("paired_at"))
         return {
             "paired_at": paired,
@@ -83,4 +129,6 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "api_status": self._state.get("api_status"),
             "last_error": self._state.get("last_error"),
             "last_error_at": parse(self._state.get("last_error_at")),
+            "fixed": {line: dict(data) for line, data in self._account["fixed"].items()},
+            "mobile": {line: dict(data) for line, data in self._account["mobile"].items()},
         }

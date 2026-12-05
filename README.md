@@ -15,11 +15,24 @@ Integrazione sperimentale. Sul branch `feat/token-session` la sessione MyTIM res
 3. Nella home di MyTIM apri il segnalibro e copia il codice.
 4. In Home Assistant: Impostazioni → Dispositivi e servizi → Aggiungi integrazione → MyTIM, poi incolla il codice.
 
-## Sensori (prototipo)
+## Sensori
 - `sensor.mytim_sessione`: `attiva` / `api_rifiutata` / `errore`. Attributi: collegata il, durata della catena in ore, numero di rinnovi, scadenza del token, HTTP dell'API, ultimo errore.
 - `sensor.mytim_ultimo_rinnovo`: timestamp dell'ultima rotazione.
+- `MyTIM Ultima fattura …XYZ` (una per linea fissa): importo dell'ultima fattura. Attributi: numero, emissione, scadenza, periodo, stato e metodo di pagamento, fatture da pagare, storico delle ultime 12 e PDF.
+- `MyTIM Credito …XYZ` (una per SIM): credito residuo, bonus, data di aggiornamento TIM.
 
-Lo scopo del prototipo è misurare quanto dura la catena di refresh. Fatture e credito, già letti dal portale nella versione con browser, si possono riportare sulle API `api.tim.it` quando la sessione si dimostra stabile.
+Nei nomi delle entità compaiono solo le ultime 3 cifre della linea; gli unique_id usano un hash del numero.
+
+## PDF delle fatture
+Il PDF dell'ultima fattura viene archiviato una sola volta in `<media>/mytim/linea_XXXX/TIM_<numero>.pdf` e si apre da Media → Local media → mytim. Il file non viene mai sovrascritto.
+
+## API usate (verificate il 5 dicembre 2026)
+| Dato | Chiamata |
+|---|---|
+| Linee | `GET /api/v6/consistenze` |
+| Fatture | `GET /api/fatture/v2/{linea}/LST` |
+| PDF | `POST /api/downloadFatturaPDF/{linea}` con `{anno, mese, numeroFattura}` |
+| Credito | `GET /api/credito/{linea}` |
 
 ## Test
 `python3 -m pytest tests` (servono `aiohttp` e `pytest`).
