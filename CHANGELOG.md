@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+- Primo accesso guidato con il preferito MyTIM → HA già pronto da trascinare, login manuale su TIM e ritorno automatico a Home Assistant.
+- Abbinamento monouso di 8 caratteri per usare un altro dispositivo.
+- Notifica per la sessione scaduta e riconnessione con lo stesso preferito. Rimane disponibile l'inserimento manuale.
+
 ## 0.4.0 — 2026-12-05
 Prima versione pubblicata. Riscrittura completa rispetto al prototipo con browser remoto.
 

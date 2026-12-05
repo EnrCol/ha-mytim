@@ -1,8 +1,8 @@
 // MyTIM → Home Assistant. Run on https://mytim.tim.it after signing in.
-// Asks the portal's SSO (prompt "none SSO", PKCE) for a fresh token pair of its own and shows the refresh
-// token for the Home Assistant config flow. Nothing leaves the browser except the calls to api.tim.it.
+// After manual MyTIM login, request a fresh session and hand it to the selected Home Assistant.
+// When used without a configured receiver the bookmark offers manual copy instead.
 (async () => {
-  if (location.hostname !== 'mytim.tim.it') { alert('Apri https://mytim.tim.it dopo il login e riprova.'); return; }
+  if (location.origin !== 'https://mytim.tim.it') { alert('Apri https://mytim.tim.it dopo il login e riprova.'); return; }
   const CLIENT = '017da076-4447-4b82-89df-10cf1c15471a';
   const REDIRECT = 'https://mytim.tim.it/login-token.html';
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -47,6 +47,11 @@
   });
   const tokens = await resp.json().catch(() => ({}));
   if (!resp.ok || !tokens.refresh_token) { alert('Scambio del codice rifiutato da TIM (HTTP ' + resp.status + ').'); return; }
+  const receiver = /*__MYTIM_RECEIVER__*/ null;
+  if (receiver) {
+    location.replace(receiver + '#' + encodeURIComponent(tokens.refresh_token));
+    return;
+  }
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;inset:20% 10% auto;z-index:2147483647;background:#fff;color:#000;' +
     'padding:20px;border:2px solid #0033a1;border-radius:8px;font:15px sans-serif;box-shadow:0 8px 30px #0006';
@@ -60,4 +65,4 @@
   close.onclick = () => box.remove();
   document.body.appendChild(box);
   field.select();
-})();
+})().catch(() => alert('Collegamento MyTIM non riuscito. Riapri MyTIM e riprova.'));

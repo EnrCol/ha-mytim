@@ -1,24 +1,47 @@
 {
   "config": {
     "step": {
-      "user": {
+      "manual": {
         "title": "Collega MyTIM",
-        "description": "1. Accedi a https://mytim.tim.it dal tuo browser (il reCAPTCHA resta manuale).\n2. Nella home di MyTIM avvia il bookmarklet \"MyTIM → Home Assistant\" del README.\n3. Incolla qui il codice che mostra. Home Assistant lo rinnova subito, quindi la copia incollata smette di funzionare.",
+        "description": "1. Accedi a https://mytim.tim.it dal tuo browser (il reCAPTCHA resta manuale).\n2. Nella home di MyTIM avvia il bookmarklet \"MyTIM → HA\" del README.\n3. Incolla qui il codice che mostra. Home Assistant lo rinnova subito, quindi la copia incollata smette di funzionare.",
         "data": {
           "refresh_token": "Codice di sessione"
         }
       },
-      "reauth_confirm": {
+      "reauth_manual": {
         "title": "Ricollega MyTIM",
         "description": "La sessione MyTIM è terminata. Accedi di nuovo a https://mytim.tim.it, avvia il bookmarklet e incolla il nuovo codice.",
         "data": {
           "refresh_token": "Codice di sessione"
         }
+      },
+      "user": {
+        "title": "Collega MyTIM",
+        "menu_options": {
+          "browser": "Accedi a MyTIM (consigliato)",
+          "manual": "Inserisci il codice manualmente"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ricollega MyTIM",
+        "menu_options": {
+          "reconnect": "Ricollega dal browser (consigliato)",
+          "reauth_manual": "Inserisci il codice manualmente"
+        }
+      },
+      "browser": {
+        "title": "Accedi a MyTIM",
+        "description": "Apri la pagina guidata e usa il preferito MyTIM → HA dopo il login."
+      },
+      "reconnect": {
+        "title": "Ricollega MyTIM",
+        "description": "Apri la pagina guidata e usa lo stesso preferito dopo il login."
       }
     },
     "error": {
       "invalid_token": "TIM ha rifiutato il codice: è scaduto o è già stato usato. Avvia di nuovo il bookmarklet.",
-      "cannot_connect": "TIM non è raggiungibile. Riprova tra qualche minuto."
+      "cannot_connect": "TIM non è raggiungibile. Riprova tra qualche minuto.",
+      "no_url": "Indirizzo di Home Assistant non disponibile. Usa il collegamento manuale."
     },
     "abort": {
       "already_configured": "MyTIM è già configurato.",

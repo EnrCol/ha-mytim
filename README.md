@@ -8,16 +8,18 @@ Integrazione non ufficiale (non affiliata a TIM) per Home Assistant: fatture, PD
 
 ## Come funziona (verificato il 2 dicembre 2026)
 - Il login su `api.tim.it` ha un reCAPTCHA v2, quindi resta **manuale**: lo fai tu nel tuo browser.
-- Dopo il login, il bookmarklet chiede all'SSO del portale (`prompt=none SSO`, PKCE) una coppia di token nuova e mostra il refresh token.
+- Dopo il login, il preferito chiede all'SSO del portale (`prompt=none SSO`, PKCE) una sessione nuova e la consegna alla tua istanza Home Assistant.
 - Home Assistant usa subito quel token e poi lo ruota ogni 6 ore. L'access token dura 8 ore e ogni refresh genera un nuovo refresh token.
-- Se TIM rifiuta il refresh, parte il reauth: rifai il login e avvia di nuovo il bookmarklet.
+- Se TIM rifiuta il refresh, Home Assistant segnala la riautenticazione. Apri MyTIM dalla notifica e scegli **Ricollega dal browser**.
 - I token stanno solo nello Store privato `.storage/mytim.session`, mai nei log.
 
 ## Collegamento
-1. Crea un segnalibro e come URL incolla il contenuto di `tools/bookmarklet.url.txt` (il sorgente leggibile è in `tools/bookmarklet.js`).
-2. Accedi a https://mytim.tim.it. Non premere "Esci".
-3. Nella home di MyTIM apri il segnalibro e copia il codice.
-4. In Home Assistant: Impostazioni → Dispositivi e servizi → Aggiungi integrazione → MyTIM, poi incolla il codice.
+1. In Home Assistant apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → MyTIM → Accedi a MyTIM**.
+2. Nella pagina guidata trascina **MyTIM → HA** nella barra dei preferiti. Si fa una sola volta per indirizzo Home Assistant. Su smartphone la pagina offre il pulsante per copiare il codice da usare come URL di un preferito.
+3. Premi **Apri MyTIM e accedi**. Nella home autenticata di MyTIM, apri il preferito. Il browser torna a Home Assistant e completa il collegamento.
+4. Se usi un altro dispositivo, apri il link **la pagina del preferito** sul secondo dispositivo, crea lo stesso preferito e usalo dopo il login. Quando richiesto, digita il codice di abbinamento di 8 caratteri visibile nella pagina guidata. Il codice dura 10 minuti e si usa una sola volta.
+
+Il token passa nel fragment del browser, che Home Assistant rimuove subito dall'indirizzo prima di inviarlo alla propria API. Se il collegamento guidato non è disponibile, scegli **Inserisci il codice manualmente**. Crea un preferito usando come URL il contenuto di `tools/bookmarklet.url.txt`, eseguilo dopo il login su MyTIM e incolla il codice visualizzato nel campo di Home Assistant. Il [sorgente del preferito](custom_components/mytim/bookmarklet.js) è lo stesso per entrambi i percorsi.
 
 ## Sensori
 - `sensor.mytim_sessione`: `attiva` / `api_rifiutata` / `errore`. Attributi: collegata il, durata della catena in ore, numero di rinnovi, scadenza del token, HTTP dell'API, ultimo errore.
