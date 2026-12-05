@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Collegamento dal browser anche dietro un proxy HTTPS non configurato in Home Assistant (per esempio un tunnel Cloudflare verso `http://host:8123`): l'origine della pagina viene confrontata con l'host della richiesta e con gli URL configurati in Home Assistant, senza richiedere lo stesso schema. Prima la consegna della sessione veniva rifiutata (HTTP 403).
+
 ## 0.4.1
 - Primo accesso guidato con il preferito MyTIM → HA già pronto da trascinare, login manuale su TIM e ritorno automatico a Home Assistant.
 - Abbinamento monouso di 8 caratteri per usare un altro dispositivo.

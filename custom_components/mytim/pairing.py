@@ -8,12 +8,13 @@ from pathlib import Path
 import re
 from secrets import choice, token_urlsafe
 from time import monotonic
+from urllib.parse import urlsplit
 
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView, KEY_HASS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import UnknownFlow
-from homeassistant.helpers.network import is_cloud_connection
+from homeassistant.helpers.network import NoURLAvailableError, get_url, is_cloud_connection
 
 from .const import CONF_REFRESH_TOKEN, DOMAIN
 
@@ -321,9 +322,36 @@ def _binding(data: dict) -> tuple[str, str] | None:
     return None
 
 
+def _origin(url: str) -> str | None:
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.netloc or "@" in parts.netloc:
+        return None
+    return f"{parts.scheme}://{parts.netloc}".lower()
+
+
+def allowed_origins(hass: HomeAssistant, request: web.Request) -> set[str]:
+    """Origins allowed to post a session: this request's own host, and Home Assistant's configured URLs.
+
+    Behind a TLS-terminating proxy that Home Assistant does not trust (for example a Cloudflare tunnel to
+    http://host:8123) the request reaches Home Assistant as plain HTTP while the browser sends an https
+    Origin: the same host is accepted with either scheme. A different host is always refused.
+    """
+    host = request.host.lower()
+    origins = {f"http://{host}", f"https://{host}"}
+    for kwargs in ({"prefer_external": True}, {"prefer_external": False}, {"prefer_cloud": True}):
+        try:
+            if origin := _origin(get_url(hass, **kwargs)):
+                origins.add(origin)
+        except NoURLAvailableError:
+            continue
+    if is_cloud_connection(hass):
+        origins.add(f"https://{host}")
+    return origins
+
+
 async def _request_data(request: web.Request) -> tuple[dict | None, int]:
-    scheme = "https" if is_cloud_connection(request.app[KEY_HASS]) else request.scheme
-    if request.headers.get("Origin") != f"{scheme}://{request.host}":
+    origin = _origin(request.headers.get("Origin", ""))
+    if origin is None or origin not in allowed_origins(request.app[KEY_HASS], request):
         return None, 403
     if request.content_type != "application/json" or not 0 < (request.content_length or 0) <= MAX_BODY:
         return None, 400
