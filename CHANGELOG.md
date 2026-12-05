@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.4.0 — 2026-12-05
+Prima versione pubblicata. Riscrittura completa rispetto al prototipo con browser remoto.
+
+### Sessione
+- Login manuale su MyTIM (il reCAPTCHA resta manuale), poi un bookmarklet ottiene dall'SSO del portale (`prompt=none SSO`, PKCE) un refresh token da incollare nel config flow.
+- Home Assistant ruota il refresh token ogni 6 ore (l'access token dura 8 ore) e lo salva solo nello Store privato `.storage/mytim.session`, mai nei log.
+- Se TIM rifiuta il refresh parte il reauth con lo stesso bookmarklet.
+- Collaudata su HA di test: oltre 72 ore e 13 rinnovi consecutivi senza nuovi login.
+
+### Dati
+- Linee (`/api/v6/consistenze`), fatture delle linee fisse (`/api/fatture/v2/{linea}/LST`), PDF dell'ultima fattura (`/api/downloadFatturaPDF/{linea}`), credito delle SIM (`/api/credito/{linea}`).
+- Sensori: sessione, ultimo rinnovo, ultima fattura per ogni linea fissa (con storico delle ultime 12), credito per ogni SIM.
+- Il PDF dell'ultima fattura viene archiviato una sola volta in `<media>/mytim/linea_XXXX/` e si apre dal Media browser.
+- Nei nomi delle entità compaiono solo le ultime 3 cifre della linea; gli unique_id usano un hash del numero.
+
+### Rimosso
+- Browser remoto (Chromium, noVNC, Xvfb), bridge su socket Unix e script `session_probe.py`, `portal.py`, `probe_bridge.py`, `login_browser.sh`.

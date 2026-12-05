@@ -1,6 +1,10 @@
 # MyTIM per Home Assistant
 
-Integrazione sperimentale. Sul branch `feat/token-session` la sessione MyTIM resta attiva grazie al refresh token OAuth del portale: niente browser remoto, niente Chromium.
+Integrazione non ufficiale (non affiliata a TIM) per Home Assistant: fatture, PDF e credito SIM dell'area clienti MyTIM. La sessione resta attiva grazie al refresh token OAuth del portale: niente browser remoto, niente Chromium.
+
+## Installazione
+- HACS: aggiungi `https://github.com/EnrCol/ha-mytim` come repository personalizzato (tipo Integrazione), installa MyTIM e riavvia Home Assistant.
+- Manuale: copia `custom_components/mytim` nella cartella `custom_components` di Home Assistant e riavvia.
 
 ## Come funziona (verificato il 2 dicembre 2026)
 - Il login su `api.tim.it` ha un reCAPTCHA v2, quindi resta **manuale**: lo fai tu nel tuo browser.
@@ -36,5 +40,3 @@ Il PDF dell'ultima fattura viene archiviato una sola volta in `<media>/mytim/lin
 
 ## Test
 `python3 -m pytest tests` (servono `aiohttp` e `pytest`).
-
-Gli script `session_probe.py`, `portal.py`, `probe_bridge.py` e `login_browser.sh` appartengono alla versione precedente con browser remoto.
