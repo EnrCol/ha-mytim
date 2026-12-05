@@ -5,6 +5,7 @@ import logging
 from datetime import timedelta
 from typing import Any
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -14,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import MyTimApi, MyTimAuthError, MyTimError, masked, refresh
 from .archive import archive_root, pdf_path, store_pdf
-from .const import DOMAIN, REFRESH_INTERVAL, REFRESH_MARGIN
+from .const import DOMAIN, REAUTH_NOTIFICATION, REFRESH_INTERVAL, REFRESH_MARGIN
 from .session import apply_tokens, parse, session_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,6 +35,7 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_setup(self) -> None:
         self._state = await self._store.async_load() or {}
         if not self._state.get("refresh_token"):
+            self._notify_reauth()
             raise ConfigEntryAuthFailed("no MyTIM session stored")
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -48,6 +50,7 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await self._record_error(str(err))
                 _LOGGER.warning("MyTIM: session ended after %s refreshes: %s",
                                 self._state.get("refresh_count", 0), err)
+                self._notify_reauth()
                 raise ConfigEntryAuthFailed(str(err)) from None
             except MyTimError as err:
                 await self._record_error(str(err))
@@ -71,6 +74,16 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._state["api_status"] == 200:
             await self._read_account(api)
         return self.snapshot()
+
+    def _notify_reauth(self) -> None:
+        persistent_notification.async_create(
+            self.hass,
+            "Apri [MyTIM](/config/integrations/integration/mytim), avvia la riautenticazione "
+            "e seleziona **Ricollega dal browser**. "
+            "Accedi su MyTIM e usa lo stesso preferito.",
+            title="MyTIM: sessione da ricollegare",
+            notification_id=REAUTH_NOTIFICATION,
+        )
 
     async def _read_account(self, api: MyTimApi) -> None:
         try:

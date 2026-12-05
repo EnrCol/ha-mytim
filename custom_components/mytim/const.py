@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 DOMAIN = "mytim"
+REAUTH_NOTIFICATION = "mytim_session_expired"
 
 CLIENT_ID = "017da076-4447-4b82-89df-10cf1c15471a"
 TOKEN_URL = "https://api.tim.it/auth/oauth/v2/token"

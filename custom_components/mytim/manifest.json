@@ -9,5 +9,6 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/EnrCol/ha-mytim/issues",
   "requirements": [],
-  "version": "0.4.0"
+  "dependencies": ["http", "persistent_notification"],
+  "version": "0.4.1"
 }

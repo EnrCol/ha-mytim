@@ -1,24 +1,47 @@
 {
   "config": {
     "step": {
-      "user": {
+      "manual": {
         "title": "Connect MyTIM",
-        "description": "1. Sign in on https://mytim.tim.it in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → Home Assistant\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
+        "description": "1. Sign in on https://mytim.tim.it in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → HA\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
         "data": {
           "refresh_token": "Session code"
         }
       },
-      "reauth_confirm": {
+      "reauth_manual": {
         "title": "Reconnect MyTIM",
         "description": "The MyTIM session has ended. Sign in again on https://mytim.tim.it, run the bookmarklet and paste the new code.",
         "data": {
           "refresh_token": "Session code"
         }
+      },
+      "user": {
+        "title": "Connect MyTIM",
+        "menu_options": {
+          "browser": "Sign in to MyTIM (recommended)",
+          "manual": "Enter the session code manually"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect MyTIM",
+        "menu_options": {
+          "reconnect": "Reconnect in the browser (recommended)",
+          "reauth_manual": "Enter the session code manually"
+        }
+      },
+      "browser": {
+        "title": "Sign in to MyTIM",
+        "description": "Open the guide and use the MyTIM → HA bookmark after signing in."
+      },
+      "reconnect": {
+        "title": "Reconnect MyTIM",
+        "description": "Open the guide and use the same bookmark after signing in."
       }
     },
     "error": {
       "invalid_token": "TIM refused the code: it is expired or was already used. Run the bookmarklet again.",
-      "cannot_connect": "TIM could not be reached. Retry in a few minutes."
+      "cannot_connect": "TIM could not be reached. Retry in a few minutes.",
+      "no_url": "Home Assistant URL unavailable. Use the manual connection."
     },
     "abort": {
       "already_configured": "MyTIM is already configured.",
