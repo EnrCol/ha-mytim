@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/EnrCol/ha-mytim/issues",
   "requirements": [],
   "dependencies": ["http", "persistent_notification"],
-  "version": "0.4.1"
+  "version": "0.4.2"
 }
