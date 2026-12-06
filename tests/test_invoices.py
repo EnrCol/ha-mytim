@@ -12,7 +12,7 @@ from custom_components.mytim import invoice_archive, invoices  # noqa: E402
 
 LINE = "0423000000"
 INVOICES = [
-    {"numero": "RE0002", "anno": "2026", "mese": "11", "pdf_disponibile": True},
+    {"numero": "RE0002", "anno": "2026", "mese": "11", "emissione": "2026-11-16", "pdf_disponibile": True},
     {"numero": "RE0001", "anno": "2026", "mese": "10", "pdf_disponibile": True},
     {"numero": "RE0000", "anno": "2025", "mese": "12", "pdf_disponibile": False},
 ]
@@ -59,7 +59,7 @@ def test_media_fallback_and_no_overwrite(tmp_path):
     hass, coordinator, _ = setup(tmp_path)
     result = asyncio.run(invoices.async_download_missing(hass))
     assert result == {"saved": 2, "present": 0, "errors": 0}
-    target = tmp_path / "media" / "mytim" / "2026" / "RE0002.pdf"
+    target = tmp_path / "media" / "mytim" / "2026" / "2026-11-16-bolletta-tim-re0002.pdf"
     assert target.read_bytes().startswith(b"%PDF-")
     again = asyncio.run(invoices.async_download_missing(hass))
     assert again == {"saved": 0, "present": 2, "errors": 0}
