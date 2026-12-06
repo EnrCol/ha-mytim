@@ -41,7 +41,11 @@ class InvoiceRef:
 
     @property
     def relative(self) -> str:
-        year = self.invoice.get("anno") or (self.invoice.get("emissione") or "")[:4] or "senza-anno"
+        """Same naming as the existing NAS folder: ANNO/AAAA-MM-GG-bolletta-tim-<numero>.pdf."""
+        issued = self.invoice.get("emissione") or ""
+        year = self.invoice.get("anno") or issued[:4] or "senza-anno"
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", issued):
+            return f"{year}/{issued}-bolletta-tim-{self.number.lower()}.pdf"
         return f"{year}/{self.number}.pdf"
 
 

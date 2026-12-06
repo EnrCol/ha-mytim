@@ -190,6 +190,8 @@ def test_api_auth_error_hides_line():
 def test_archive_no_overwrite(tmp_path):
     ref = invoices.InvoiceRef(LINE_FIXED, {"numero": "RE0001", "anno": "2026"})
     assert ref.relative == "2026/RE0001.pdf"
+    dated = invoices.InvoiceRef(LINE_FIXED, {"numero": "RE0002", "anno": "2026", "emissione": "2026-11-16"})
+    assert dated.relative == "2026/2026-11-16-bolletta-tim-re0002.pdf"
     path = invoices.resolve(tmp_path, None, ref.relative)
     assert invoices.store_pdf(path, b"%PDF-first") is True
     assert invoices.store_pdf(path, b"%PDF-second") is False

@@ -5,6 +5,7 @@
 - Azione `mytim.download_invoices` (numero facoltativo): archivia i PDF mancanti senza mai sovrascrivere.
 - Archivio NAS come per le altre utenze: voce `mytim` in `archivio_bollette.json` con radice sotto `/share` e marcatore `.ha-invoice-archive`; senza configurazione i PDF vanno in `<media>/mytim/ANNO/`.
 - Aprire una fattura dalla card la archivia.
+- Nomi dei file come nell'archivio esistente: `ANNO/AAAA-MM-GG-bolletta-tim-<numero>.pdf`.
 - Lo storico espone `anno`, `pdf_disponibile` e `archiviata`; il PDF dell'ultima fattura non viene più scaricato automaticamente a ogni aggiornamento.
 - Icona dell'integrazione (disegno originale, non il marchio TIM).
 
