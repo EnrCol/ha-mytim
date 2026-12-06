@@ -116,6 +116,7 @@ class MyTimInvoiceSensor(_LineSensor):
         section = self._section
         invoices = section.get("invoices") or []
         latest = invoices[0] if invoices else {}
+        archived = set(section.get("archived") or [])
         return {
             "numero": latest.get("numero"),
             "emissione": latest.get("emissione"),
@@ -124,12 +125,17 @@ class MyTimInvoiceSensor(_LineSensor):
             "stato_pagamento": latest.get("stato"),
             "metodo_pagamento": latest.get("metodo"),
             "fatture_da_pagare": section.get("to_pay"),
-            "pdf": section.get("pdf_media"),
-            "pdf_stato": section.get("pdf_status"),
+            "archiviate": len(archived),
             "storico": [
-                {key: item[key] for key in ("numero", "emissione", "scadenza", "importo", "stato")}
+                {
+                    **{key: item.get(key) for key in ("numero", "emissione", "scadenza", "periodo", "importo", "stato")},
+                    "anno": item.get("anno"),
+                    "pdf_disponibile": bool(item.get("pdf_disponibile")),
+                    "archiviata": item.get("numero") in archived,
+                }
                 for item in invoices[:12]
             ],
+            "mytim_metric": "invoices",
             "lettura": section.get("read_status"),
             "letto_il": _iso(section.get("read_at")),
         }
@@ -154,6 +160,7 @@ class MyTimCreditSensor(_LineSensor):
             "bonus": section.get("bonus"),
             "aggiornato_tim": section.get("updated"),
             "stato_linea": section.get("stato_linea"),
+            "mytim_metric": "credit",
             "lettura": section.get("read_status"),
             "letto_il": _iso(section.get("read_at")),
         }

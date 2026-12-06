@@ -14,8 +14,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import MyTimApi, MyTimAuthError, MyTimError, masked, refresh
-from .archive import archive_root, pdf_path, store_pdf
 from .const import DOMAIN, REAUTH_NOTIFICATION, REFRESH_INTERVAL, REFRESH_MARGIN
+from .invoices import InvoiceError, InvoiceRef, archived_numbers
 from .session import apply_tokens, parse, session_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,6 +73,7 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self._store.async_save(self._state)
         if self._state["api_status"] == 200:
             await self._read_account(api)
+        await self._compute_archive_flags()
         return self.snapshot()
 
     def _notify_reauth(self) -> None:
@@ -97,7 +98,6 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 if line.kind == "fixed":
                     section.update(await api.invoices(line.number), read_status="ok")
-                    await self._archive_latest(api, line.number, section)
                 else:
                     section.update(await api.credit(line.number), read_status="ok")
             except MyTimError as err:
@@ -105,25 +105,32 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 _LOGGER.warning("MyTIM: line %s not read: %s", masked(line.number), err)
             section["read_at"] = dt_util.utcnow()
 
-    async def _archive_latest(self, api: MyTimApi, line: str, section: dict[str, Any]) -> None:
-        invoices = section.get("invoices") or []
-        latest = next((item for item in invoices if item["pdf_disponibile"]), None)
-        if latest is None:
-            section["pdf_status"] = "not_available"
-            return
-        path = pdf_path(archive_root(self.hass), line, latest["numero"])
-        if not await self.hass.async_add_executor_job(path.exists):
-            try:
-                content = await api.invoice_pdf(line, latest)
-                await self.hass.async_add_executor_job(store_pdf, path, content)
-            except (MyTimError, OSError) as err:
-                section["pdf_status"] = "error"
-                _LOGGER.warning("MyTIM: PDF of line %s not archived: %s", masked(line), err)
-                return
-        section["pdf_status"] = "ok"
-        section["pdf_numero"] = latest["numero"]
-        section["pdf_media"] = f"media-source://media_source/local/{path.parent.parent.name}/{path.parent.name}/{path.name}"
-        section["pdf_file"] = str(path)
+    async def async_invoice_pdf(self, line: str, invoice: dict[str, Any]) -> bytes:
+        """Download one invoice PDF with the current access token (used by the archive and the card)."""
+        api = MyTimApi(async_get_clientsession(self.hass), self._state["access_token"])
+        try:
+            return await api.invoice_pdf(line, invoice)
+        except MyTimError as err:
+            raise InvoiceError("unavailable", f"PDF non scaricato da TIM: {err}") from None
+
+    async def async_update_archive_flags(self) -> None:
+        """Refresh the archived marks after an archive action and notify the entities."""
+        await self._compute_archive_flags()
+        if self.data is not None:
+            self.async_set_updated_data(self.snapshot())
+
+    async def _compute_archive_flags(self) -> None:
+        """Mark which invoices are already archived (NAS or media folder), without calling TIM."""
+        refs = [
+            InvoiceRef(line, item)
+            for line, section in self._account["fixed"].items()
+            for item in section.get("invoices") or []
+        ]
+        archived = await archived_numbers(self.hass, refs)
+        for section in self._account["fixed"].values():
+            section["archived"] = sorted(
+                item["numero"] for item in section.get("invoices") or [] if item["numero"] in archived
+            )
 
     async def _record_error(self, message: str) -> None:
         self._state["last_error"] = message
