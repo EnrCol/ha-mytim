@@ -1,0 +1,7 @@
+download_invoices:
+  fields:
+    invoice_number:
+      required: false
+      example: "RE04637335"
+      selector:
+        text:

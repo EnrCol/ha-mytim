@@ -4,13 +4,23 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 
+from .const import DOMAIN
 from .coordinator import MyTimCoordinator
+from .invoice_view import async_register_invoice_features
 from .session import session_store
 
 PLATFORMS = [Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type MyTimConfigEntry = ConfigEntry[MyTimCoordinator]
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Once per run: invoice card, authenticated PDF endpoint and download_invoices action."""
+    await async_register_invoice_features(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MyTimConfigEntry) -> bool:

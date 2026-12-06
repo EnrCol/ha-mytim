@@ -79,12 +79,12 @@ def test_errors_hide_tokens(status, error):
     run(scenario())
 
 
-for name in ("archive",):
+for name in ("invoice_archive", "invoices"):
     spec = importlib.util.spec_from_file_location(f"mytim.{name}", ROOT / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[f"mytim.{name}"] = module
     spec.loader.exec_module(module)
-archive = sys.modules["mytim.archive"]
+invoices = sys.modules["mytim.invoices"]
 
 LINE_FIXED = "0423000000"
 LINE_MOBILE = "3310000000"
@@ -188,9 +188,30 @@ def test_api_auth_error_hides_line():
 
 
 def test_archive_no_overwrite(tmp_path):
-    path = archive.pdf_path(tmp_path, LINE_FIXED, "RA/0001")
-    assert path.name == "TIM_RA_0001.pdf" and path.parent.name == "linea_0000"
-    assert archive.store_pdf(path, b"%PDF-first") is True
-    assert archive.store_pdf(path, b"%PDF-second") is False
+    ref = invoices.InvoiceRef(LINE_FIXED, {"numero": "RE0001", "anno": "2026"})
+    assert ref.relative == "2026/RE0001.pdf"
+    path = invoices.resolve(tmp_path, None, ref.relative)
+    assert invoices.store_pdf(path, b"%PDF-first") is True
+    assert invoices.store_pdf(path, b"%PDF-second") is False
     assert path.read_bytes() == b"%PDF-first"
     assert not list(path.parent.glob("*.part"))
+    with pytest.raises(invoices.InvoiceError):
+        invoices.store_pdf(tmp_path / "x.pdf", b"<html>")
+    with pytest.raises(invoices.InvoiceError):
+        invoices.resolve(tmp_path, None, "../escape.pdf")
+
+
+def test_nas_archive_marker(tmp_path, monkeypatch):
+    share = tmp_path / "share"
+    root = share / "HABolletteTIM"
+    root.mkdir(parents=True)
+    (root / ".ha-invoice-archive").write_text("mytim\n")
+    config = tmp_path / "archivio_bollette.json"
+    config.write_text('{"mytim": {"root": "%s"}}' % root)
+    monkeypatch.setattr(sys.modules["mytim.invoice_archive"], "_SHARE", share)
+    archive = sys.modules["mytim.invoice_archive"].load_invoice_archive(config, "mytim")
+    assert archive.root == root.resolve()
+    assert invoices.resolve(root, archive, "2026/RE0001.pdf") == root.resolve() / "2026/RE0001.pdf"
+    (root / ".ha-invoice-archive").write_text("ats")
+    with pytest.raises(invoices.InvoiceError):
+        invoices.resolve(root, archive, "2026/RE0001.pdf")

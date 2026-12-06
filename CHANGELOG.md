@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+- Card `custom:mytim-invoice-card` inclusa e registrata automaticamente: credito delle SIM, ultima fattura e storico per anno con **Apri** (visualizzatore pdf.js incluso, nessun CDN), **Scarica** e **Archivia**.
+- Azione `mytim.download_invoices` (numero facoltativo): archivia i PDF mancanti senza mai sovrascrivere.
+- Archivio NAS come per le altre utenze: voce `mytim` in `archivio_bollette.json` con radice sotto `/share` e marcatore `.ha-invoice-archive`; senza configurazione i PDF vanno in `<media>/mytim/ANNO/`.
+- Aprire una fattura dalla card la archivia.
+- Lo storico espone `anno`, `pdf_disponibile` e `archiviata`; il PDF dell'ultima fattura non viene più scaricato automaticamente a ogni aggiornamento.
+- Icona dell'integrazione (disegno originale, non il marchio TIM).
+
 ## 0.4.2
 - Collegamento dal browser anche dietro un proxy HTTPS non configurato in Home Assistant (per esempio un tunnel Cloudflare verso `http://host:8123`): l'origine della pagina viene confrontata con l'host della richiesta e con gli URL configurati in Home Assistant, senza richiedere lo stesso schema. Prima la consegna della sessione veniva rifiutata (HTTP 403).
 
