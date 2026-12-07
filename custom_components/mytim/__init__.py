@@ -5,8 +5,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_interval
 
-from .const import DOMAIN
+from .const import DOMAIN, SESSION_CHECK_INTERVAL
 from .coordinator import MyTimCoordinator
 from .invoice_view import async_register_invoice_features
 from .session import session_store
@@ -27,6 +28,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyTimConfigEntry) -> boo
     coordinator = MyTimCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    entry.async_on_unload(
+        async_track_time_interval(hass, coordinator.async_check_session, SESSION_CHECK_INTERVAL)
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

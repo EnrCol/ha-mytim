@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+- Corretta la scadenza della sessione: archiviare una fattura (azione `mytim.download_invoices` o pulsante della card) riprogrammava il rinnovo del token di 6 ore. Con l'automazione delle 07:30 il token di accesso (8 ore) scadeva prima del rinnovo e TIM rifiutava poi il token di rinnovo (HTTP 401).
+- L'archiviazione aggiorna le entità senza toccare la pianificazione del rinnovo.
+- Controllo indipendente ogni 10 minuti: se il token di accesso scade entro 2 ore la sessione viene rinnovata subito, qualunque cosa sia successa alla pianificazione.
+- Nome e descrizione dell'azione `mytim.download_invoices` in italiano e inglese.
+
 ## 0.5.0
 - Card `custom:mytim-invoice-card` inclusa e registrata automaticamente: credito delle SIM, ultima fattura e storico per anno con **Apri** (visualizzatore pdf.js incluso, nessun CDN), **Scarica** e **Archivia**.
 - Azione `mytim.download_invoices` (numero facoltativo): archivia i PDF mancanti senza mai sovrascrivere.

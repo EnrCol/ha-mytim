@@ -15,6 +15,10 @@ CONF_REFRESH_TOKEN = "refresh_token"
 REFRESH_INTERVAL = timedelta(hours=6)
 # Renew at once on start-up when the stored access token expires within this margin.
 REFRESH_MARGIN = timedelta(hours=1)
+# Independent watchdog: every SESSION_CHECK_INTERVAL, renew if the access token expires within RENEW_BEFORE.
+# TIM refuses the refresh token once the access token has expired, so the chain must never wait for it.
+SESSION_CHECK_INTERVAL = timedelta(minutes=10)
+RENEW_BEFORE = timedelta(hours=2)
 
 STORAGE_VERSION = 1
 USER_AGENT = (

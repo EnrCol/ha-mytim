@@ -14,7 +14,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import MyTimApi, MyTimAuthError, MyTimError, masked, refresh
-from .const import DOMAIN, REAUTH_NOTIFICATION, REFRESH_INTERVAL, REFRESH_MARGIN
+from .const import DOMAIN, REAUTH_NOTIFICATION, REFRESH_INTERVAL, REFRESH_MARGIN, RENEW_BEFORE
 from .invoices import InvoiceError, InvoiceRef, archived_numbers
 from .session import apply_tokens, parse, session_store
 
@@ -114,10 +114,28 @@ class MyTimCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise InvoiceError("unavailable", f"PDF non scaricato da TIM: {err}") from None
 
     async def async_update_archive_flags(self) -> None:
-        """Refresh the archived marks after an archive action and notify the entities."""
+        """Refresh the archived marks after an archive action and notify the entities.
+
+        Never async_set_updated_data: it reschedules the next update, which would postpone
+        the token rotation by REFRESH_INTERVAL every time an invoice is archived.
+        """
         await self._compute_archive_flags()
         if self.data is not None:
-            self.async_set_updated_data(self.snapshot())
+            self.data = self.snapshot()
+            self.async_update_listeners()
+
+    def renewal_due(self) -> bool:
+        """True when the access token expires within RENEW_BEFORE (or its expiry is unknown)."""
+        if not self._state.get("refresh_token"):
+            return False
+        expires_at = parse(self._state.get("expires_at"))
+        return expires_at is None or expires_at - dt_util.utcnow() < RENEW_BEFORE
+
+    async def async_check_session(self, _now: Any = None) -> None:
+        """Watchdog, independent of the coordinator schedule: rotate before the access token expires."""
+        if self.data is not None and self.renewal_due():
+            _LOGGER.debug("MyTIM: watchdog renewing the session")
+            await self.async_refresh()
 
     async def _compute_archive_flags(self) -> None:
         """Mark which invoices are already archived (NAS or media folder), without calling TIM."""
