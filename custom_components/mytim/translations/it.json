@@ -47,5 +47,17 @@
       "already_configured": "MyTIM è già configurato.",
       "reauth_successful": "MyTIM ricollegato."
     }
+  },
+  "services": {
+    "download_invoices": {
+      "name": "Archivia fatture",
+      "description": "Archivia i PDF delle fatture TIM non ancora presenti nell'archivio (NAS o cartella media). Non sovrascrive mai un file esistente.",
+      "fields": {
+        "invoice_number": {
+          "name": "Numero fattura",
+          "description": "Archivia solo questa fattura. Lascia vuoto per tutte quelle mancanti."
+        }
+      }
+    }
   }
 }

@@ -47,5 +47,17 @@
       "already_configured": "MyTIM is already configured.",
       "reauth_successful": "MyTIM reconnected."
     }
+  },
+  "services": {
+    "download_invoices": {
+      "name": "Archive invoices",
+      "description": "Archive the TIM invoice PDFs that are not yet in the archive (NAS or media folder). An existing file is never overwritten.",
+      "fields": {
+        "invoice_number": {
+          "name": "Invoice number",
+          "description": "Archive only this invoice. Leave empty for every missing one."
+        }
+      }
+    }
   }
 }
