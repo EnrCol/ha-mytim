@@ -20,7 +20,7 @@ from .invoices import NUMBER_RE, InvoiceError, async_download_missing, async_get
 _LOGGER = logging.getLogger(__name__)
 SERVICE_DOWNLOAD = "download_invoices"
 CARD_PATH = "/mytim_static/mytim-invoice-card.js"
-CARD_VERSION = "0.5.0"
+CARD_VERSION = "0.5.2"
 PDF_HEADERS = {
     "Content-Type": "application/pdf",
     "Cache-Control": "no-store, private",

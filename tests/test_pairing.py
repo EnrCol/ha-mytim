@@ -45,6 +45,12 @@ async def run_flow(config: str) -> None:
 
 
 async def verify_flow(hass, client, origin: str) -> None:
+    # Once the integration is set up, a saved bookmark must work even before a new pairing flow.
+    from custom_components.mytim import pairing as pair_module
+    assert await bootstrap.async_setup_component(hass, "mytim", {})
+    async with client.get(origin + pair_module.RECEIVE_PATH) as response:
+        assert response.status == 200
+        assert "Nessuna sessione ricevuta" in await response.text()
     manager = hass.config_entries.flow
     result = await manager.async_init("mytim", context={"source": "user"})
     assert result["type"] is FlowResultType.MENU, result["type"]
@@ -56,6 +62,9 @@ async def verify_flow(hass, client, origin: str) -> None:
         assert response.status == 200
         page = await response.text()
         assert "MyTIM → HA" in page and "api/mytim/pair/start" in page
+        assert "credentials: 'same-origin'" in page
+        assert "redirect: 'error'" in page
+        assert "credentials: 'omit'" not in page
     from custom_components.mytim import config_flow, coordinator, pairing
     from custom_components.mytim.const import REAUTH_NOTIFICATION
     from homeassistant.components import persistent_notification
@@ -63,6 +72,12 @@ async def verify_flow(hass, client, origin: str) -> None:
     pair = pending.get(flow, query["state"])
     assert pair is not None and len(pair.code) == 8
     api = origin + pairing.RECEIVE_PATH
+    async with client.get(api) as response:
+        assert response.status == 200
+        page = await response.text()
+        assert "credentials: 'same-origin'" in page
+        assert "redirect: 'error'" in page
+        assert "credentials: 'omit'" not in page
     headers = {"Origin": origin}
     payload = {**query, "token": "test-session"}
     fake_pair = AsyncMock(return_value=None)

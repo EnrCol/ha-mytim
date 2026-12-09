@@ -177,7 +177,7 @@ if (q.has('flow_id')) {{
     const poll = setInterval(async () => {{
         try {{
             const result = await fetch({json.dumps(STATUS_PATH)}, {{
-                method: 'POST', credentials: 'omit', cache: 'no-store',
+                method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
                 headers: {{'Content-Type': 'application/json'}},
                 body: JSON.stringify({{flow_id: q.get('flow_id'), state: q.get('state')}}),
             }});
@@ -233,7 +233,7 @@ async function send(binding) {{
     button.disabled = true;
     try {{
         const result = await fetch(location.pathname, {{
-            method: 'POST', credentials: 'omit', cache: 'no-store',
+            method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
             headers: {{'Content-Type': 'application/json'}},
             body: JSON.stringify({{...binding, token}}),
         }});
@@ -250,7 +250,7 @@ async function send(binding) {{
             info.textContent = result.status === 429 ? 'Troppi tentativi. Riprova tra qualche minuto.' :
                 'Collegamento non riuscito. Riprova da Home Assistant o usa il collegamento manuale.';
         }}
-    }} catch {{ info.textContent = 'Home Assistant non raggiungibile. Riprova il collegamento.'; }}
+    }} catch {{ info.textContent = 'Home Assistant non raggiungibile o sessione di accesso scaduta. Apri Home Assistant nello stesso browser, verifica l’accesso e ripeti il collegamento.'; }}
     finally {{ button.disabled = false; }}
 }}
 form.onsubmit = event => {{
