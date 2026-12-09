@@ -10,6 +10,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from .const import DOMAIN, SESSION_CHECK_INTERVAL
 from .coordinator import MyTimCoordinator
 from .invoice_view import async_register_invoice_features
+from .pairing import register
 from .session import session_store
 
 PLATFORMS = [Platform.SENSOR]
@@ -20,6 +21,7 @@ type MyTimConfigEntry = ConfigEntry[MyTimCoordinator]
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Once per run: invoice card, authenticated PDF endpoint and download_invoices action."""
+    register(hass)
     await async_register_invoice_features(hass)
     return True
 

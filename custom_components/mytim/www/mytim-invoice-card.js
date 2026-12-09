@@ -9,6 +9,7 @@ class MyTimInvoiceCard extends HTMLElement {
       }
     }
     this._config = config;
+    this._lastSignature = undefined;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
   }
 
@@ -27,7 +28,7 @@ class MyTimInvoiceCard extends HTMLElement {
     this._hass = hass;
     if (!this._config) return;
     const invoiceIds = this._find(hass, "invoices", this._config.entity);
-    const creditIds = this._config.show_credit === false ? [] : this._find(hass, "credit", this._config.credit_entity);
+    const creditIds = this._config.show_summary === false || this._config.show_credit === false ? [] : this._find(hass, "credit", this._config.credit_entity);
     const signature = JSON.stringify([
       invoiceIds.map((id) => [id, hass.states[id]?.state, hass.states[id]?.attributes?.storico]),
       creditIds.map((id) => [id, hass.states[id]?.state, hass.states[id]?.attributes?.bonus,
@@ -63,7 +64,9 @@ class MyTimInvoiceCard extends HTMLElement {
 
   _render(invoiceIds, creditIds) {
     const openYears = new Set();
-    this.shadowRoot.querySelectorAll("details[data-year]").forEach((el) => {
+    const existingYears = this.shadowRoot.querySelectorAll("details[data-year]");
+    const wasRendered = existingYears.length > 0;
+    existingYears.forEach((el) => {
       if (el.open) openYears.add(el.dataset.year);
     });
     this.shadowRoot.replaceChildren();
@@ -75,22 +78,18 @@ class MyTimInvoiceCard extends HTMLElement {
       ".box{border:1px solid var(--divider-color);border-radius:10px;padding:10px 12px}",
       ".label{font-size:.85em;color:var(--secondary-text-color)}",
       ".value{font-size:1.45em;font-weight:600;line-height:1.3}",
-      ".secondary{font-size:.86em;color:var(--secondary-text-color);line-height:1.5}",
+      ".secondary{font-size:.88em;color:var(--secondary-text-color);line-height:1.55}",
       "details{border-top:1px solid var(--divider-color);padding:10px 0}",
       "summary{font-weight:600;cursor:pointer;line-height:1.6}",
       ".invoice{display:flex;gap:12px;justify-content:space-between;align-items:center;",
       "border-top:1px solid var(--divider-color);padding:12px 0;flex-wrap:wrap}",
       ".details{min-width:180px;flex:1;line-height:1.55}",
-      ".badge{display:inline-block;font-size:.78em;border-radius:999px;padding:1px 8px;margin-left:6px;",
-      "border:1px solid var(--divider-color);color:var(--secondary-text-color)}",
-      ".badge.ok{border-color:var(--success-color,#2e7d32);color:var(--success-color,#2e7d32)}",
       "button{cursor:pointer;padding:9px 12px;border-radius:8px;background:var(--primary-color);",
       "color:var(--text-primary-color,#fff);border:0;min-height:38px;font:inherit}",
-      "button.secondary-btn{background:transparent;color:var(--primary-color);border:1px solid var(--primary-color)}",
       "button:disabled{opacity:.6;cursor:wait}",
       ".actions{display:flex;gap:8px;flex-wrap:wrap}",
       ".toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}",
-      ".notice{font-size:.88em;color:var(--secondary-text-color);padding:4px 0;min-height:1.2em}",
+      ".notice{font-size:.88em;color:var(--secondary-text-color);padding:6px 0}",
       ".error{color:var(--error-color)}"
     ].join("");
     this.shadowRoot.appendChild(style);
@@ -124,10 +123,10 @@ class MyTimInvoiceCard extends HTMLElement {
       box.appendChild(this._e("div", "secondary", "Scadenza " + this._date(attrs.scadenza) + " · " +
         this._status(attrs.stato_pagamento) +
         (Number(attrs.fatture_da_pagare) > 0 ? " · " + attrs.fatture_da_pagare + " da pagare" : "")));
-      summary.appendChild(box);
+      if (this._config.show_summary !== false) summary.appendChild(box);
       (Array.isArray(attrs.storico) ? attrs.storico : []).forEach((item) => allInvoices.push(item));
     });
-    container.appendChild(summary);
+    if (this._config.show_summary !== false) container.appendChild(summary);
 
     this._message = this._e("div", "notice");
     this._message.setAttribute("role", "status");
@@ -139,25 +138,27 @@ class MyTimInvoiceCard extends HTMLElement {
       const missing = allInvoices.filter((item) => item.pdf_disponibile === true && item.archiviata !== true);
       const toolbar = this._e("div", "toolbar");
       toolbar.appendChild(this._e("div", "secondary", allInvoices.length + " fatture · " +
-        (allInvoices.length - missing.length) + " archiviate"));
-      if (missing.length) {
-        const all = this._e("button", "secondary-btn", "Archivia mancanti (" + missing.length + ")");
+        allInvoices.filter((item) => item.archiviata === true).length + " archiviate"));
+      if (missing.length && this._config.show_archive !== false) {
+        const all = this._e("button", "", "Archivia mancanti (" + missing.length + ")");
         all.type = "button";
         all.addEventListener("click", () => this._archive(null, all));
         toolbar.appendChild(all);
       }
-      if (allInvoices.length) container.appendChild(toolbar);
+      if (allInvoices.length && (this._config.show_summary !== false || (missing.length && this._config.show_archive !== false))) container.appendChild(toolbar);
       container.appendChild(this._message);
 
       const years = [...new Set(allInvoices.map((item) =>
         String(item.anno || (item.emissione || "").slice(0, 4) || "—")))].sort((a, b) => b.localeCompare(a));
       years.forEach((year, index) => {
         const items = allInvoices.filter((item) =>
-          String(item.anno || (item.emissione || "").slice(0, 4) || "—") === year);
-        const total = items.reduce((sum, item) => sum + (Number(item.importo) || 0), 0);
+          String(item.anno || (item.emissione || "").slice(0, 4) || "—") === year)
+          .sort((a, b) => String(b.emissione || "").localeCompare(String(a.emissione || "")));
+        const amounts = items.filter(item => item.importo !== null && item.importo !== undefined && item.importo !== "" && Number.isFinite(Number(item.importo)));
+        const total = amounts.length ? amounts.reduce((sum, item) => sum + Number(item.importo), 0) : null;
         const details = this._e("details");
         details.dataset.year = year;
-        details.open = openYears.size ? openYears.has(year) : index === 0;
+        details.open = wasRendered ? openYears.has(year) : index === 0;
         details.appendChild(this._e("summary", "", year + " · " + items.length + " fatture · " + this._money(total)));
         items.forEach((item) => details.appendChild(this._row(item)));
         container.appendChild(details);
@@ -170,28 +171,25 @@ class MyTimInvoiceCard extends HTMLElement {
   _row(item) {
     const row = this._e("div", "invoice");
     const lines = this._e("div", "details");
-    const head = this._e("div", "", this._date(item.emissione) + " · " + this._money(item.importo));
-    const badge = this._e("span", item.archiviata ? "badge ok" : "badge",
-      item.archiviata ? "Archiviata" : (item.pdf_disponibile ? "Da archiviare" : "PDF non disponibile"));
-    head.appendChild(badge);
-    lines.appendChild(head);
-    lines.appendChild(this._e("div", "secondary", "Scadenza " + this._date(item.scadenza) + " · " +
-      this._status(item.stato) + (item.numero ? " · N. " + item.numero : "")));
+    lines.appendChild(this._e("div", "", this._date(item.emissione) + " · " + this._money(item.importo) +
+      (item.numero ? " · n. " + item.numero : "")));
+    lines.appendChild(this._e("div", "secondary", "Scadenza: " + this._date(item.scadenza) + " · Stato: " +
+      this._status(item.stato) + " · " + (item.archiviata ? "Archiviata" : item.pdf_disponibile ? "Da archiviare" : "PDF non disponibile")));
     if (item.periodo) lines.appendChild(this._e("div", "secondary", this._status(item.periodo)));
     row.appendChild(lines);
 
     const valid = typeof item.numero === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(item.numero);
     if (valid && item.pdf_disponibile === true) {
       const actions = this._e("div", "actions");
-      const open = this._e("button", "", "Apri");
+      const open = this._e("button", "", "Apri PDF");
       open.type = "button";
       open.addEventListener("click", () => this._openPdf(item.numero, open, false));
-      const download = this._e("button", "secondary-btn", "Scarica");
+      const download = this._e("button", "", "Scarica PDF");
       download.type = "button";
       download.addEventListener("click", () => this._openPdf(item.numero, download, true));
       actions.append(open, download);
       if (item.archiviata !== true) {
-        const archive = this._e("button", "secondary-btn", "Archivia");
+        const archive = this._e("button", "", "Archivia");
         archive.type = "button";
         archive.addEventListener("click", () => this._archive(item.numero, archive));
         actions.appendChild(archive);
@@ -431,7 +429,7 @@ class MyTimInvoiceCard extends HTMLElement {
       const pdfjs = await this._loadPdfJs();
       if (closed) return;
       status.textContent = "Caricamento fattura…";
-      loadingTask = pdfjs.getDocument({ data: new Uint8Array(await pdfBlob.arrayBuffer()) });
+      loadingTask = pdfjs.getDocument({ data: new Uint8Array(await pdfBlob.arrayBuffer()), isEvalSupported: false, enableXfa: false, disableAutoFetch: true });
       pdfDocument = await loadingTask.promise;
       if (closed) return;
       await render();

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Abbinamento browser: conserva i cookie del reverse proxy nelle richieste sullo stesso origin e non segue redirect, anche dietro Cloudflare Access; registra gli endpoint all’avvio, senza attendere un nuovo config flow.
+- Storico fatture allineato ad ATS/Contarina; `show_summary: false` e `show_archive: false` evitano i riepiloghi e i comandi duplicati nelle dashboard. Mantiene i pulsanti PDF e archiviazione per singola fattura.
+
 ## 0.5.1
 - Corretta la scadenza della sessione: archiviare una fattura (azione `mytim.download_invoices` o pulsante della card) riprogrammava il rinnovo del token di 6 ore. Con l'automazione delle 07:30 il token di accesso (8 ore) scadeva prima del rinnovo e TIM rifiutava poi il token di rinnovo (HTTP 401).
 - L'archiviazione aggiorna le entità senza toccare la pianificazione del rinnovo.

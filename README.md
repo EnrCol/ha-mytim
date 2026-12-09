@@ -30,7 +30,21 @@ Il token passa nel fragment del browser, che Home Assistant rimuove subito dall'
 Nei nomi delle entità compaiono solo le ultime 3 cifre della linea; gli unique_id usano un hash del numero.
 
 ## PDF delle fatture
-Il PDF dell'ultima fattura viene archiviato una sola volta in `<media>/mytim/linea_XXXX/TIM_<numero>.pdf` e si apre da Media → Local media → mytim. Il file non viene mai sovrascritto.
+La card `custom:mytim-invoice-card` viene registrata automaticamente. Mostra lo storico per anno, con apertura dei PDF nel visualizzatore integrato, download e archiviazione senza sovrascrivere i file esistenti. Se configurato, l'archivio usa il NAS; altrimenti usa la cartella media di Home Assistant.
+
+Per una dashboard con riepilogo e comando di archiviazione separati:
+
+```yaml
+type: custom:mytim-invoice-card
+entity: sensor.mytim_ultima_fattura_xyz
+title: Storico fatture TIM
+show_summary: false
+show_archive: false
+```
+
+Sostituisci l'entità di esempio con quella della tua linea. Le opzioni sono facoltative: la card completa conserva il credito SIM e le azioni per singola fattura.
+
+Dietro un reverse proxy con autenticazione (es. Cloudflare Access), apri Home Assistant e MyTIM nello stesso browser: l'abbinamento conserva la sessione del proxy e non segue redirect delle richieste contenenti il codice di sessione.
 
 ## API usate (verificate il 5 dicembre 2026)
 | Dato | Chiamata |
