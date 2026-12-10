@@ -51,8 +51,12 @@
   "services": {
     "download_invoices": {
       "name": "Archive invoices",
-      "description": "Archive the TIM invoice PDFs that are not yet in the archive (NAS or media folder). An existing file is never overwritten.",
+      "description": "Archive the TIM invoice PDFs that are not yet in the archive (NAS or media folder). An existing file is never overwritten. Returns the count of PDFs saved, already present and not archived.",
       "fields": {
+        "config_entry_id": {
+          "name": "MyTIM account",
+          "description": "Account to use (optional: the integration handles one account)."
+        },
         "invoice_number": {
           "name": "Invoice number",
           "description": "Archive only this invoice. Leave empty for every missing one."

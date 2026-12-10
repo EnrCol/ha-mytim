@@ -51,8 +51,12 @@
   "services": {
     "download_invoices": {
       "name": "Archivia fatture",
-      "description": "Archivia i PDF delle fatture TIM non ancora presenti nell'archivio (NAS o cartella media). Non sovrascrive mai un file esistente.",
+      "description": "Archivia i PDF delle fatture TIM non ancora presenti nell'archivio (NAS o cartella media). Non sovrascrive mai un file esistente. Restituisce il conteggio dei PDF salvati, già presenti e non archiviati.",
       "fields": {
+        "config_entry_id": {
+          "name": "Account MyTIM",
+          "description": "Account da usare (facoltativo: l'integrazione gestisce un account)."
+        },
         "invoice_number": {
           "name": "Numero fattura",
           "description": "Archivia solo questa fattura. Lascia vuoto per tutte quelle mancanti."

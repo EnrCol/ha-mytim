@@ -57,6 +57,10 @@ class MyTimInvoiceCard extends HTMLElement {
     return value.slice(8, 10) + "/" + value.slice(5, 7) + "/" + value.slice(0, 4);
   }
 
+  _count(n) {
+    return n + (n === 1 ? " fattura" : " fatture");
+  }
+
   _status(value) {
     const text = String(value || "").trim();
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : "Non disponibile";
@@ -95,7 +99,7 @@ class MyTimInvoiceCard extends HTMLElement {
     this.shadowRoot.appendChild(style);
 
     const card = this._e("ha-card");
-    card.setAttribute("header", this._config.title || "Telefonia · TIM");
+    card.setAttribute("header", this._config.title || "Bollette · TIM");
     const container = this._e("div", "container");
 
     const summary = this._e("div", "summary");
@@ -137,7 +141,7 @@ class MyTimInvoiceCard extends HTMLElement {
     } else {
       const missing = allInvoices.filter((item) => item.pdf_disponibile === true && item.archiviata !== true);
       const toolbar = this._e("div", "toolbar");
-      toolbar.appendChild(this._e("div", "secondary", allInvoices.length + " fatture · " +
+      toolbar.appendChild(this._e("div", "secondary", this._count(allInvoices.length) + " · " +
         allInvoices.filter((item) => item.archiviata === true).length + " archiviate"));
       if (missing.length && this._config.show_archive !== false) {
         const all = this._e("button", "", "Archivia mancanti (" + missing.length + ")");
@@ -159,7 +163,7 @@ class MyTimInvoiceCard extends HTMLElement {
         const details = this._e("details");
         details.dataset.year = year;
         details.open = wasRendered ? openYears.has(year) : index === 0;
-        details.appendChild(this._e("summary", "", year + " · " + items.length + " fatture · " + this._money(total)));
+        details.appendChild(this._e("summary", "", year + " · " + this._count(items.length) + " · " + this._money(total)));
         items.forEach((item) => details.appendChild(this._row(item)));
         container.appendChild(details);
       });
@@ -490,12 +494,17 @@ class MyTimInvoiceCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("mytim-invoice-card")) {
-  customElements.define("mytim-invoice-card", MyTimInvoiceCard);
+// Same registration in every utility card. Up to HA 2026.10 the frontend swaps the element registry at
+// start-up (scoped registry polyfill): define the card after the swap, or it is "not found" until a reload.
+((type, cardClass, name, description) => {
+  const define = () => {
+    if (!customElements.get(type)) customElements.define(type, cardClass);
+  };
+  if (window.CustomElementRegistryPolyfill || customElements.get("home-assistant")) define();
+  else customElements.whenDefined("home-assistant").then(define);
   window.customCards = window.customCards || [];
-  window.customCards.push({
-    type: "mytim-invoice-card",
-    name: "MyTIM fatture e credito",
-    description: "Credito SIM e fatture TIM con apertura, download e archiviazione dei PDF.",
-  });
-}
+  if (!window.customCards.some((card) => card.type === type)) {
+    window.customCards.push({ type, name, description, preview: false });
+  }
+})("mytim-invoice-card", MyTimInvoiceCard, "Bollette TIM",
+  "Credito SIM e fatture TIM per anno, con apertura, download e archiviazione dei PDF.");
