@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3b1
+
+- Download PDF con URL HA firmato, fallback blob interno e timeout.
+
 ## 0.5.2
 - Abbinamento browser: conserva i cookie del reverse proxy nelle richieste sullo stesso origin e non segue redirect, anche dietro Cloudflare Access; registra gli endpoint all’avvio, senza attendere un nuovo config flow.
 - Storico fatture allineato ad ATS/Contarina; `show_summary: false` e `show_archive: false` evitano i riepiloghi e i comandi duplicati nelle dashboard. Mantiene i pulsanti PDF e archiviazione per singola fattura.

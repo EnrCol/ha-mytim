@@ -15,6 +15,6 @@
     "lovelace",
     "persistent_notification"
   ],
-  "version": "0.5.2",
+  "version": "0.5.3b1",
   "integration_type": "service"
 }
