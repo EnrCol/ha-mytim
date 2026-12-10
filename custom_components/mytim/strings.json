@@ -3,14 +3,14 @@
     "step": {
       "manual": {
         "title": "Connect MyTIM",
-        "description": "1. Sign in on https://mytim.tim.it in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → HA\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
+        "description": "1. Sign in on {mytim_url} in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → HA\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
         "data": {
           "refresh_token": "Session code"
         }
       },
       "reauth_manual": {
         "title": "Reconnect MyTIM",
-        "description": "The MyTIM session has ended. Sign in again on https://mytim.tim.it, run the bookmarklet and paste the new code.",
+        "description": "The MyTIM session has ended. Sign in again on {mytim_url}, run the bookmarklet and paste the new code.",
         "data": {
           "refresh_token": "Session code"
         }

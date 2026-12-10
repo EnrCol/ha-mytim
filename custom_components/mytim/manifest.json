@@ -5,16 +5,16 @@
     "@EnrCol"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/EnrCol/ha-mytim",
-  "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/EnrCol/ha-mytim/issues",
-  "requirements": [],
   "dependencies": [
     "frontend",
     "http",
     "lovelace",
     "persistent_notification"
   ],
-  "version": "0.5.3b1",
-  "integration_type": "service"
+  "documentation": "https://github.com/EnrCol/ha-mytim",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/EnrCol/ha-mytim/issues",
+  "requirements": [],
+  "version": "0.5.3b1"
 }

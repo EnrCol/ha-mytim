@@ -102,7 +102,12 @@ class MyTimConfigFlow(ConfigFlow, domain=DOMAIN):
                 if step_id == "reauth_manual":
                     return await self.async_step_reconnect_done()
                 return await self.async_step_browser_done()
-        return self.async_show_form(step_id=step_id, data_schema=SCHEMA, errors={"base": error} if error else {})
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=SCHEMA,
+            errors={"base": error} if error else {},
+            description_placeholders={"mytim_url": "https://mytim.tim.it"},
+        )
 
     @callback
     def async_remove(self) -> None:
