@@ -226,11 +226,22 @@ class MyTimInvoiceCard extends HTMLElement {
     button.disabled = true;
     button.textContent = download ? "Download…" : "Caricamento…";
     this._notify("");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
     try {
       if (!this._hass || typeof this._hass.fetchWithAuth !== "function") throw new Error("fetchWithAuth");
+      const path = "/api/mytim/invoice/" + encodeURIComponent(number);
+      if (download) {
+        try {
+          await this._downloadSigned(path, "TIM_" + number + ".pdf");
+          this._notify("Richiesta di download inviata.");
+          return;
+        } catch (_signError) {
+          this._notify("Firma non disponibile. Provo il download di riserva.");
+        }
+      }
       const response = await this._hass.fetchWithAuth(
-        "/api/mytim/invoice/" + encodeURIComponent(number) + (download ? "?download=1" : ""),
-        { method: "GET", cache: "no-store" }
+        path, { method: "GET", cache: "no-store", signal: controller.signal }
       );
       if (!response.ok) {
         let message = "HTTP " + response.status;
@@ -259,11 +270,43 @@ class MyTimInvoiceCard extends HTMLElement {
       }
     } catch (error) {
       this._notify((download ? "Download non riuscito: " : "Apertura non riuscita: ") +
-        (error?.message || "errore sconosciuto"), true);
+        (controller.signal.aborted ? "timeout" : (error?.message || "errore sconosciuto")), true);
     } finally {
+      clearTimeout(timeout);
       button.disabled = false;
       button.textContent = label;
     }
+  }
+
+  async _downloadSigned(path, filename) {
+    // HA signs this exact same-origin path using the current user's session.
+    // Never log, persist or share the temporary signature.
+    let timer;
+    let result;
+    try {
+      result = await Promise.race([
+        this._hass.callWS({type: "auth/sign_path", path: path + "?download=1", expires: 120}),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Timeout firma URL")), 15000);
+        })
+      ]);
+    } finally { clearTimeout(timer); }
+    if (!result || typeof result.path !== "string" || !result.path.startsWith("/")) {
+      throw new Error("URL firmato non valido");
+    }
+    const url = new URL(result.path, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname !== path ||
+        url.searchParams.get("download") !== "1" || !url.searchParams.get("authSig")) {
+      throw new Error("URL firmato non valido");
+    }
+    const anchor = document.createElement("a");
+    anchor.href = url.pathname + url.search;
+    anchor.download = filename;
+    anchor.rel = "noreferrer";
+    anchor.referrerPolicy = "no-referrer";
+    anchor.style.display = "none";
+    this.shadowRoot.appendChild(anchor);
+    try { anchor.click(); } finally { anchor.remove(); }
   }
 
   async _loadPdfJs() {

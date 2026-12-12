@@ -56,3 +56,7 @@ Dietro un reverse proxy con autenticazione (es. Cloudflare Access), apri Home As
 
 ## Test
 `python3 -m pytest tests` (servono `aiohttp` e `pytest`).
+
+### Download PDF da smartphone
+
+Dalla versione 0.5.3, l'integrazione usa un URL HA firmato temporaneo per Scarica PDF; il viewer resta locale e il metodo blob è mantenuto come fallback interno. [Note e collaudo](docs/mobile-pdf-beta.md).
