@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.3b1
+## 0.5.3
 
 - Download PDF con URL HA firmato, fallback blob interno e timeout.
 
