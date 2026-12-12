@@ -3,14 +3,14 @@
     "step": {
       "manual": {
         "title": "Collega MyTIM",
-        "description": "1. Accedi a https://mytim.tim.it dal tuo browser (il reCAPTCHA resta manuale).\n2. Nella home di MyTIM avvia il bookmarklet \"MyTIM → HA\" del README.\n3. Incolla qui il codice che mostra. Home Assistant lo rinnova subito, quindi la copia incollata smette di funzionare.",
+        "description": "1. Accedi a {mytim_url} dal tuo browser (il reCAPTCHA resta manuale).\n2. Nella home di MyTIM avvia il bookmarklet \"MyTIM → HA\" del README.\n3. Incolla qui il codice che mostra. Home Assistant lo rinnova subito, quindi la copia incollata smette di funzionare.",
         "data": {
           "refresh_token": "Codice di sessione"
         }
       },
       "reauth_manual": {
         "title": "Ricollega MyTIM",
-        "description": "La sessione MyTIM è terminata. Accedi di nuovo a https://mytim.tim.it, avvia il bookmarklet e incolla il nuovo codice.",
+        "description": "La sessione MyTIM è terminata. Accedi di nuovo a {mytim_url}, avvia il bookmarklet e incolla il nuovo codice.",
         "data": {
           "refresh_token": "Codice di sessione"
         }
@@ -51,8 +51,12 @@
   "services": {
     "download_invoices": {
       "name": "Archivia fatture",
-      "description": "Archivia i PDF delle fatture TIM non ancora presenti nell'archivio (NAS o cartella media). Non sovrascrive mai un file esistente.",
+      "description": "Archivia i PDF delle fatture TIM non ancora presenti nell'archivio (NAS o cartella media). Non sovrascrive mai un file esistente. Restituisce il conteggio dei PDF salvati, già presenti e non archiviati.",
       "fields": {
+        "config_entry_id": {
+          "name": "Account MyTIM",
+          "description": "Account da usare (facoltativo: l'integrazione gestisce un account)."
+        },
         "invoice_number": {
           "name": "Numero fattura",
           "description": "Archivia solo questa fattura. Lascia vuoto per tutte quelle mancanti."

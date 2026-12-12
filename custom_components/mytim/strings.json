@@ -3,14 +3,14 @@
     "step": {
       "manual": {
         "title": "Connect MyTIM",
-        "description": "1. Sign in on https://mytim.tim.it in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → HA\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
+        "description": "1. Sign in on {mytim_url} in your browser (the reCAPTCHA stays manual).\n2. On the MyTIM home page run the \"MyTIM → HA\" bookmarklet from the README.\n3. Paste here the code it shows. Home Assistant renews it at once, so the copy you pasted stops working.",
         "data": {
           "refresh_token": "Session code"
         }
       },
       "reauth_manual": {
         "title": "Reconnect MyTIM",
-        "description": "The MyTIM session has ended. Sign in again on https://mytim.tim.it, run the bookmarklet and paste the new code.",
+        "description": "The MyTIM session has ended. Sign in again on {mytim_url}, run the bookmarklet and paste the new code.",
         "data": {
           "refresh_token": "Session code"
         }
@@ -51,8 +51,12 @@
   "services": {
     "download_invoices": {
       "name": "Archive invoices",
-      "description": "Archive the TIM invoice PDFs that are not yet in the archive (NAS or media folder). An existing file is never overwritten.",
+      "description": "Archive the TIM invoice PDFs that are not yet in the archive (NAS or media folder). An existing file is never overwritten. Returns the count of PDFs saved, already present and not archived.",
       "fields": {
+        "config_entry_id": {
+          "name": "MyTIM account",
+          "description": "Account to use (optional: the integration handles one account)."
+        },
         "invoice_number": {
           "name": "Invoice number",
           "description": "Archive only this invoice. Leave empty for every missing one."
