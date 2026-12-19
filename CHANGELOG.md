@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0b1
+
+- Card uguale nelle quattro integrazioni utenze: titolo "Bollette · <fornitore>", date GG/MM/AAAA, numero fattura visibile, pulsante "Archivia PDF mancanti", "1 fattura" al singolare, card presente in "Aggiungi card". La versione della card si aggiorna da sola.
+- Azione `download_invoices` uniforme: account e numero fattura facoltativi; la risposta indica PDF salvati, già presenti e non scaricati.
+- README: sezione "Ambito e manutenzione".
+- Lo storico fatture (`storico`) non viene più salvato nel database del recorder.
+- Aggiunti LICENSE, CI e diagnostica.
+
 ## 0.5.3
 
 - Download PDF con URL HA firmato, fallback blob interno e timeout.

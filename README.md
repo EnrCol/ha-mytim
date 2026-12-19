@@ -60,3 +60,16 @@ Dietro un reverse proxy con autenticazione (es. Cloudflare Access), apri Home As
 ### Download PDF da smartphone
 
 Dalla versione 0.5.3, l'integrazione usa un URL HA firmato temporaneo per Scarica PDF; il viewer resta locale e il metodo blob è mantenuto come fallback interno. [Note e collaudo](docs/mobile-pdf-beta.md).
+
+## Ambito e manutenzione
+
+Questa integrazione è considerata **completa**. Gli interventi futuri riguardano solo:
+
+- bug e regressioni;
+- modifiche del portale del fornitore;
+- compatibilità con le nuove versioni di Home Assistant;
+- funzionalità realmente utili a un numero significativo di utenti.
+
+Non vengono accettate personalizzazioni per singoli casi o nuove opzioni di configurazione
+che aumentano la complessità senza un beneficio generale. L'obiettivo è un'integrazione
+affidabile e semplice da mantenere.

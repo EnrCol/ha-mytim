@@ -1,5 +1,10 @@
 download_invoices:
   fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: mytim
     invoice_number:
       required: false
       example: "RE04637335"

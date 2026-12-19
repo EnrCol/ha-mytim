@@ -7,9 +7,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
 
+from .card_resource import async_unregister_card
 from .const import DOMAIN, SESSION_CHECK_INTERVAL
 from .coordinator import MyTimCoordinator
-from .invoice_view import async_register_invoice_features
+from .invoice_view import CARD_PATH, async_register_invoice_features
 from .pairing import register
 from .session import session_store
 
@@ -42,5 +43,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: MyTimConfigEntry) -> bo
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: MyTimConfigEntry) -> None:
-    """Forget the stored tokens with the entry."""
+    """Forget the stored tokens and the dashboard resource of the card with the entry."""
     await session_store(hass).async_remove()
+    await async_unregister_card(hass, CARD_PATH)

@@ -4,7 +4,7 @@ from __future__ import annotations
 from hashlib import sha256
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import CURRENCY_EURO
+from homeassistant.const import CURRENCY_EURO, MATCH_ALL
 from homeassistant.core import callback
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -101,6 +101,8 @@ class _LineSensor(CoordinatorEntity[MyTimCoordinator], SensorEntity):
 
 class MyTimInvoiceSensor(_LineSensor):
     _kind = "fixed"
+    # The recorder keeps the amount, not invoice numbers, dates or the history list.
+    _unrecorded_attributes = frozenset({MATCH_ALL})
 
     def __init__(self, coordinator: MyTimCoordinator, line: str) -> None:
         super().__init__(coordinator, line)

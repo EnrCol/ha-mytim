@@ -1,0 +1,36 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Home Assistant test harness
+        run: |
+          python -m pip install pytest-homeassistant-custom-component
+          # frontend/lovelace are integration dependencies (bundled invoice card).
+          python - <<'PY' > frontend-req.txt
+          import json, os, homeassistant
+          path = os.path.join(os.path.dirname(homeassistant.__file__), "components", "frontend", "manifest.json")
+          print("\n".join(json.load(open(path))["requirements"]))
+          PY
+          python -m pip install -r frontend-req.txt
+      - name: Syntax and JSON
+        run: |
+          python -m compileall -q custom_components tests tests_ha
+          for f in custom_components/mytim/manifest.json custom_components/mytim/translations/*.json; do python -m json.tool "$f" >/dev/null; done
+      # tests/ use their own lightweight fakes: the Home Assistant pytest plugin stays off.
+      - name: Unit tests
+        run: python -m pytest -q -p no:homeassistant tests
+      - name: Home Assistant tests
+        run: python -m pytest -q -c tests_ha/pytest.ini --rootdir . tests_ha
+      - name: Card tests
+        run: node --test tests/frontend/*.test.mjs
